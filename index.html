@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>신앙 마피아</title>
+<meta name="claude:search" content="신앙 마피아 게임의 사회자용 휴대폰 진행 도구. 참가자 수를 정하면 역할을 자동으로 나누고, 밤 진행, 아침 결과 연출, 토론 타이머, 멸망자 미션과 투표를 한 화면씩 안내합니다. 안개 낀 밤의 런던 거리 배경과 금빛 액자의 직업 카드 그림. 마피아 게임, 늑대인간과 비슷합니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100e22">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Nanum+Myeongjo:wght@800&display=swap">
+<style>
+:root{--ink:#f6eddc;--dim:#c3b6c9;--gold:#d9b378;--line:#b8925a80;--panel:#100e22d9;--red:#a51d30;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:#0d0b1a;overflow-x:clip}
+body{min-height:100dvh;background:#0d0b1a;color:var(--ink);font:500 16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffe9b8;outline-offset:2px}img{display:block}
+h1,h2,h3,.disp{font-family:"Nanum Myeongjo",serif;font-weight:800;line-height:1.2;text-wrap:balance}
+.g{background:linear-gradient(180deg,#fff3d2 15%,#dcb679 60%,#a97843);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000)}
+/* 배경 */
+#world{position:fixed;inset:0;overflow:hidden}#zoom{position:absolute;inset:0}#zoom img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:86% 50%;opacity:0;transition:opacity .9s}
+#world[data-sky=night] .n,#world[data-sky=day] .d,#world[data-sky=blood] .b{opacity:1}
+#world.dive #zoom{transform:scale(22);transition:transform 1.7s cubic-bezier(.7,0,.9,.5)}
+#dim{position:absolute;inset:0;transition:background .6s}
+[data-v=intro] #dim{background:linear-gradient(#0000 40%,#0d0b1ab0 72%,#0d0b1af5)}[data-v=show] #dim{background:linear-gradient(#0d0b1a55,#0d0b1a22 40%,#0d0b1ae0 90%)}[data-v=play] #dim{background:#0d0b1abf}[data-v=day] #dim{background:linear-gradient(#24122e66,#24122ea8)}
+#rain,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#fx{z-index:60}
+#flash{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;background:#ffe9b0}
+#iris{position:fixed;z-index:90;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;visibility:hidden}#iris.on{visibility:visible;box-shadow:0 0 0 200vmax #07060f,inset 0 0 0 4px var(--gold)}
+/* 틀 */
+#app{position:relative;z-index:2;max-width:520px;margin:auto;min-height:100dvh;display:flex;flex-direction:column}
+#hd{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 0 7px 8px;background:#100e22f2;border-bottom:1px solid var(--line)}
+#hd b{flex:1;font:800 20px "Nanum Myeongjo",serif}.ib{width:44px;height:44px;display:grid;place-items:center}.ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.live{display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 14px;background:linear-gradient(120deg,#a51d30,#5c0e1c);border-radius:22px 0 0 22px;border:1px solid var(--gold);border-right:0;font-weight:700}.live u{text-decoration:none;font-size:20px}.live s{width:8px;height:8px;border-radius:50%;background:#9dffb0;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.3}}
+.steps{display:flex;padding:9px 12px 5px;gap:5px;list-style:none}.steps li{flex:1;text-align:center;font-size:14px;color:var(--dim);border-top:3px solid #fff3;padding-top:4px}.steps .on{color:#fff;border-color:#e0465a;font-weight:700}.steps .ok{border-color:var(--gold)}
+.main{flex:1;padding:10px 14px 20px}
+.bar{position:sticky;bottom:0;z-index:15;padding:18px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#100e22 20px)}
+.clear .bar{background:none}.tip{text-align:center;font-size:15px;color:var(--dim);margin-bottom:8px}.row{display:flex;gap:10px}
+.go{flex:1;position:relative;overflow:hidden;min-height:60px;padding:8px 44px 8px 18px;font:800 20px/1.2 "Nanum Myeongjo",serif;color:#24130a;background:linear-gradient(180deg,#fff0c9,#dcb170 50%,#a9763c);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.go::before{content:"";position:absolute;right:20px;top:50%;width:11px;height:11px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}.go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fff9 50%,transparent 60%);transform:translateX(-100%);animation:shine 3.4s infinite}@keyframes shine{40%,to{transform:translateX(100%)}}
+.go small{display:block;font:500 14px "IBM Plex Sans KR"}.go:active,.sub:active,.pl:active{transform:scale(.97)}.go.red{background:linear-gradient(180deg,#d8475a,#a51d30 50%,#5c0e1c);color:#fff}.go:disabled{background:#3a3550;color:#9b93ae;cursor:default}.go:disabled::after{display:none}
+.sub{min-height:46px;padding:8px 16px;border:1px solid var(--gold);background:#1a1733;font-weight:600;border-radius:4px}.txt{display:block;margin:4px auto 0;min-height:44px;padding:0 16px;color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:12px}.box h3{font-size:20px;margin-bottom:6px}.box p{font-size:15px;color:var(--dim)}
+input,textarea{width:100%;font-size:16px;padding:12px;background:#0b0a18;border:1px solid var(--line);border-radius:4px;resize:vertical}
+.intro{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center}.intro h1{font-size:min(19vw,12dvh,100px);line-height:1.02;letter-spacing:-.04em}.intro h1 span{display:block}.intro p{font-size:17px;margin-top:10px;text-shadow:0 1px 8px #000}
+/* 룰 */
+.deck{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.deck::-webkit-scrollbar{display:none}.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 18px 0;text-align:center}
+.card{height:min(62dvh,150vw);aspect-ratio:941/1672;border-radius:8px;box-shadow:0 14px 44px #000c}.slide h2{font-size:21px;margin-top:12px}.slide p{font-size:16px;margin-top:4px;min-height:3em}
+.sheetr{background:var(--panel);border:1px solid var(--gold);outline:1px solid var(--line);outline-offset:-7px;padding:28px 22px;width:100%}.sheetr h2{font-size:32px;margin:0 0 16px}.sheetr li{display:grid;grid-template-columns:86px 1fr;gap:12px;text-align:left;padding:10px 0;border-top:1px solid var(--line)}.sheetr ul{list-style:none;padding:0}.sheetr li b{font:800 18px "Nanum Myeongjo";color:var(--gold)}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:10px}.dots i{width:8px;height:8px;transform:rotate(45deg);background:#6d6585}.dots .on{background:#ffe9b8}
+/* 준비 */
+.num{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;text-align:center;margin:6px 0}.num button,.stp button{border:1px solid var(--gold);background:#1a1733;border-radius:4px;font-size:28px;height:60px}.num b{font:800 64px/1 "Nanum Myeongjo"}.num small{font-size:20px}input[type=range]{padding:0;height:44px;accent-color:#d9b378;background:none;border:0}
+.rl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rl div{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;font-size:14px;font-weight:600;line-height:1.2}.rl img{width:44px;height:44px;border-radius:50%;border:1px solid var(--gold)}.rl b{display:block;font-size:20px;color:#ffe9b8}
+.cnt{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-weight:600}.cnt img{width:44px;border-radius:50%}.cnt small{display:block;font-weight:500;font-size:14px;color:var(--dim)}.stp{display:flex;align-items:center}.stp button{width:44px;height:44px;font-size:22px}.stp span{width:40px;text-align:center;font-weight:700;font-size:20px}
+#ncount{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:8px;font-size:16px}#ncount b{color:var(--ink)}#ncount span{color:#ffe9b8;font-weight:700}#ncount .done{color:#8fe8ac}#ncount .over{color:#ff8f9b}
+/* 명단 타일 */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.pl{position:relative;height:92px;padding:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#1a1733;text-align:center}.pl img{position:absolute;inset:0;width:100%;height:78%;object-fit:cover;object-position:50% 30%}
+.pl span{position:absolute;inset:auto 0 0;padding:14px 2px 4px;background:linear-gradient(transparent,#0d0b1af2 38%);font-size:14px;line-height:1.15;font-weight:700;color:#fff}.pl small{display:block;font-size:13px;font-weight:600;color:#e6c48f}.pl.m small{color:#ff8f9b}
+.pl.dead{cursor:default}.pl.dead img{filter:grayscale(1) brightness(.55)}.pl.dead span{color:#9992a6}.pl.dead small{color:#9992a6}.pl.dead::after{content:"탈락";white-space:nowrap;position:absolute;left:50%;top:22px;transform:translateX(-50%) rotate(-10deg);font-size:14px;font-weight:700;color:#d9d3e2;border:2px solid #d9d3e2;padding:0 6px;background:#0008}
+.pl.new::after{animation:stamp .5s .5s cubic-bezier(.3,1.5,.5,1) both}
+.pl.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 0 18px var(--c)}.pl .mk{position:absolute;left:0;right:0;margin:auto;top:6px;width:52px;height:52px;stroke:#fff;fill:none;stroke-width:4;animation:mk .35s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 2px #000)}@keyframes mk{from{transform:scale(3) rotate(40deg);opacity:0}}
+/* 밤 */
+.hero{height:15vh;min-height:108px;max-height:190px;overflow:hidden;position:relative;border-block:1px solid var(--gold)}.hero img{width:100%;height:100%;object-fit:cover;object-position:50% var(--y);animation:pan 7s ease-out both}@keyframes pan{from{transform:scale(1.15)}}.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#100e22e0,transparent 48%)}.hero h2{position:absolute;z-index:1;left:14px;bottom:8px;font-size:25px;max-width:9em}
+.say{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:#fbf0d9;color:#24130a;padding:9px 12px;border-radius:3px;font-size:16px;line-height:1.42;font-weight:600;text-align:left}.say span{font-size:13px;background:#24130a;color:#ffe9b8;padding:2px 6px;margin-top:2px;white-space:nowrap}
+.res{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 14px;border:1px solid var(--gold);background:#0b0a18;font-size:15px}.res b{display:block;font:800 26px/1.2 "Nanum Myeongjo"}.good{color:#8fe8ac}.bad{color:#ff7583}.warn{margin-top:10px;padding:12px 14px;background:#4a1020e6;border:1px solid #d8475a88;font-size:15px}
+.mis{border-color:#d8475a;background:linear-gradient(#3d0f1fe8,#1b0c1ce8)}.mis h3{font-size:17px;color:#ffb8bf}.mis .q{font:800 28px/1.25 "Nanum Myeongjo";text-align:center;padding:8px 0 12px;color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{min-height:48px;border:1px solid var(--line);border-radius:4px;font-weight:700;background:#0b0a18}.seg .on.y{background:#a51d30;border-color:#ffb8bf}.seg .on.n{background:#2b5c8f;border-color:#bfe0ff}
+.hint{margin-top:10px;background:#fbf0d9;color:#5c0e1c;padding:14px;font:800 20px/1.4 "Nanum Myeongjo";text-align:center;animation:letter .7s cubic-bezier(.2,1.4,.4,1) both}@keyframes letter{from{transform:rotateX(90deg) scale(.7);opacity:0}}
+/* 낮 */
+.news{text-align:center;font:800 21px/1.35 "Nanum Myeongjo";padding:6px 4px 2px;text-shadow:0 2px 8px #000}
+.time{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}.clock{font:700 50px/1 "IBM Plex Sans KR";font-variant-numeric:tabular-nums}.clock.end{color:#ff7583}.chips{display:flex;gap:6px}.chips .sub{flex:1;padding:6px 4px}
+/* 연출 */
+.show{flex:1;display:flex;flex-direction:column;text-align:center;padding:0 16px;overflow-x:clip}.viz{flex:1;min-height:36dvh;display:grid;place-items:center;position:relative}
+.art{position:absolute;inset:0 -16px;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}.art img{width:100%;height:100%;object-fit:cover;object-position:50% var(--y);animation:loom 6s ease-out both}@keyframes loom{from{transform:scale(1.35);filter:brightness(2.2)}}
+.show h2{font-size:clamp(27px,7.6vw,38px);min-height:1.2em;text-shadow:0 3px 14px #000}.who{font-size:clamp(50px,16vw,84px);line-height:1.15;min-height:1.15em;text-shadow:0 4px 24px #000}.show .say{margin-top:14px}.show .bar{padding-inline:0}
+.stamp{display:inline-block;font:800 32px/1 "Nanum Myeongjo";color:#ff7583;border:4px double currentColor;padding:8px 18px;transform:rotate(-7deg);background:#1a0410d0;animation:stamp .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d)}.stamp.ok{color:#a8f0bf;background:#06210fd0}@keyframes stamp{from{transform:rotate(-30deg) scale(4);opacity:0}}
+.late{animation:late .6s both;animation-delay:var(--d,1s)}@keyframes late{from{opacity:0;transform:translateY(16px)}}
+.shake{animation:shake .45s}@keyframes shake{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,4px)}}
+.vc{height:min(46dvh,440px);aspect-ratio:941/1672;border-radius:8px;box-shadow:0 14px 50px #000}.bk{display:grid;place-items:center;border:2px solid var(--gold);outline:1px solid var(--gold);outline-offset:-10px;background:repeating-linear-gradient(45deg,#1a1838 0 12px,#141230 12px 24px);font:800 110px "Nanum Myeongjo";color:var(--gold)}.turn{animation:turn .8s both}@keyframes turn{from{transform:perspective(900px) rotateY(-180deg)}}
+.duo{display:flex;justify-content:center;gap:10px}.duo img{height:min(46dvh,78vw);border-radius:6px;box-shadow:0 10px 40px #000;animation:late .7s both}.duo img+img{animation-delay:.25s}
+/* 서랍 */
+#ov{position:fixed;inset:0;z-index:70;background:#07060fcc;display:none}#ov.on{display:block}
+.dr{position:absolute;right:0;top:0;bottom:0;width:min(92vw,420px);background:#100e22;border-left:1px solid var(--gold);overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 30px;animation:dr .3s cubic-bezier(.2,.9,.3,1)}@keyframes dr{from{transform:translateX(100%)}}.dr.l{right:auto;left:0;border:0;border-right:1px solid var(--gold);animation-name:dl}@keyframes dl{from{transform:translateX(-100%)}}
+.dr header{display:flex;align-items:center;justify-content:space-between}.dr h2{font-size:25px}.big{font:800 60px/1 "Nanum Myeongjo";color:#ffe9b8}.big small{font-size:22px;color:var(--dim)}.mi{display:block;width:100%;min-height:54px;text-align:left;border-top:1px solid var(--line);font-weight:600;font-size:17px}.log{padding:10px 0;border-top:1px solid var(--line);font-size:15px}.log time{color:var(--dim);margin-right:8px}
+.sh{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,520px);background:#17142c;border-top:1px solid var(--gold);padding:24px 18px calc(20px + env(safe-area-inset-bottom));text-align:center}.sh h2{font-size:26px}.sh p{margin:8px 0 16px}
+.full{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px;background:#0d0b1af5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-v="intro">
+<div id="world" data-sky="night" aria-hidden="true"><div id="zoom"><img class="n" src="img/night.webp" alt=""><img class="d" src="img/day.webp" alt=""><img class="b" src="img/blood.webp" alt=""></div><canvas id="rain"></canvas><div id="dim"></div></div>
+<main id="app"></main><canvas id="fx"></canvas><div id="ov"></div><div id="flash"></div><div id="iris"></div>
+<script>
+/* ===== 신앙 마피아 v3 ===== */
+{
+const $=s=>document.querySelector(s),app=$('#app'),ov=$('#ov'),world=$('#world');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,ms)),any=a=>a[Math.random()*a.length|0];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* 직업: n 이름, d 룰 설명, c 카드 그림, y 얼굴 세로 위치 */
+const R={
+win:{n:'이긴자',c:'inv',j:'조사'},bro:{n:'형제들',c:'inv',j:'조사'},
+ang:{n:'천사',c:'ang',j:'보호'},cit:{n:'성도',c:'cit',j:'토론과 투표'},
+tra:{n:'배도자',c:'tra',j:'전향 가능'},maf:{n:'멸망자',c:'maf',j:'밤 공격과 미션'}};
+const CARD={
+maf:['멸망자팀','매일 밤 한 명을 공격합니다. 두 번째 밤부터는 비밀 미션도 받습니다.'],
+inv:['시민팀 · 조사','이긴자와 형제들이 함께 눈을 뜨고, 매일 밤 딱 한 명만 조사합니다.'],
+ang:['시민팀 · 보호','매일 밤 한 명씩 지킵니다. 지킨 사람은 공격받아도 살아납니다.'],
+tra:['시민팀이지만 전향 가능','공격받으면 죽지 않고 멸망자 편이 됩니다. 조사하면 늘 ‘시민’으로 나옵니다.'],
+cit:['시민팀 · 투표','밤에는 쉬고, 낮의 토론과 투표로 멸망자를 찾아냅니다.']};
+const Y={inv:'8%',ang:'5%',maf:'2%',tra:'7%',cit:'30%'};
+/* 멸망자 미션 30개: 토론 시간에 몰래 하는 쉬운 행동 */
+const MIS=['머리 만지기','하품하기','박수 한 번 치기','코 만지기','귀 만지기','턱 괴기','팔짱 끼기','기지개 켜기','헛기침하기','눈 비비기','목 돌리기','어깨 주무르기','손깍지 끼기','다리 꼬기','무릎 두드리기','엄지 척 하기','고개 세 번 끄덕이기','손목 돌리기','옷소매 만지기','입 가리고 웃기','천장 쳐다보기','손가락으로 브이 하기','한숨 쉬기','볼 부풀리기','윙크하기','책상이나 바닥 톡톡 치기','옆 사람과 하이파이브하기','“아멘”이라고 말하기','옆 사람 칭찬하기','물 마시는 시늉하기'];
+const ROLES=Object.keys(R),MIN=5,MAX=30;
+const fresh=()=>({v:3,screen:'intro',num:16,names:'',cnt:null,edit:false,players:[],round:1,step:0,N:{},M:null,used:[],scenes:[],si:0,vote:null,timer:null,logs:[],hist:[],pub:'',last:null,sound:true,resume:null});
+let S=fresh();
+const KEY='faithMafia.v3',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}};
+const boot=d=>{const hot=d&&d.v===3;let o=hot?d:load(KEY);if(!o){const p=d?.names!=null?d:load('faithMafia.v2');if(p?.names){S.names=p.names;S.num=Math.min(MAX,Math.max(MIN,typed().length))}}else{S={...fresh(),...o};if(!hot&&S.screen!=='intro'){S.resume=S.players.length?S.screen:null;S.screen='intro'}}render();setInterval(tick,250)};
+const log=t=>S.logs.unshift({t:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}),x:t});
+const snap=()=>{const{hist,...o}=S;S.hist=[...hist,JSON.stringify(o)].slice(-8)};
+const alive=()=>S.players.filter(p=>p.alive),P=id=>S.players.find(p=>p.id===id),bad=p=>p.role==='maf'||p.conv;
+const typed=()=>S.names.split(/[\n,，、]+/).map(x=>x.trim()).filter(Boolean),names=()=>{const t=typed();return Array.from({length:S.num},(_,i)=>t[i]||`${i+1}번`)};
+/* 인원에 맞춘 자동 역할 분담 (16명 = 이긴자1 형제2 천사2 성도7 배도자1 멸망자3) */
+const auto=n=>({win:1,bro:n>=24?3:n>=12?2:n>=8?1:0,ang:n>=24?3:n>=12?2:1,tra:n>=8?1:0,maf:Math.max(1,Math.round(n*3/16))});
+const counts=()=>{const c={...(S.cnt||auto(S.num))};c.cit=S.num-['win','bro','ang','tra','maf'].reduce((a,k)=>a+c[k],0);return c};
+const winner=()=>{const a=alive(),m=a.filter(bad).length,c=a.length-m;return m===0?'c':m>c?'m':''};
+const G={inv:p=>p.role==='win'||p.role==='bro',ang:p=>p.role==='ang',maf:bad},NM={inv:'이긴자와 형제들',ang:'천사',maf:'멸망자'};
+const nsteps=()=>['inv','ang','maf'].filter(k=>S.players.some(p=>k==='maf'?p.role==='maf':G[k](p)));
+const face=p=>`img/f-${p.role==='bro'&&S.players.filter(x=>x.role==='bro'&&x.id<p.id).length%2?'bro2':p.role}.webp`;
+/* ----- 소리 ----- */
+let ac;const au=()=>{if(!S.sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch{}};
+const tone=(f,at=0,d=.4,type='sine',v=.2,f2)=>{const a=au();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)};
+const hiss=(at,d,f,v=.2,f2)=>{const a=au();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=a.createBufferSource(),q=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+at;s.buffer=b;q.type='bandpass';q.frequency.setValueAtTime(f,t);if(f2)q.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.value=v;s.connect(q).connect(g).connect(a.destination);s.start(t)};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+const snd={tap(){tone(520,0,.07,'triangle',.08)},pick(){tone(330,0,.09,'square',.05);tone(660,.06,.12,'triangle',.09)},whoosh(){hiss(0,1.5,200,.5,3200);tone(60,0,1.6,'sawtooth',.12,240)},knock(){[0,.32,.64].forEach(t=>{tone(95,t,.17,'sine',.9,45);hiss(t,.06,700,.5)});buzz([70,240,70,240,120])},heart(n=3){for(let i=0;i<n;i++){tone(58,i*.62,.17,'sine',.8,38);tone(52,i*.62+.18,.15,'sine',.5,34)}},boom(){tone(80,0,1.5,'sine',.9,26);hiss(0,.6,160,.8);tone(110,.02,1.6,'sawtooth',.13,52);buzz([240])},holy(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,1.7,'sine',.13))},morning(){[392,523,659,784].forEach((f,i)=>tone(f,i*.24,1.4,'triangle',.13))},myst(){[220,277,233,196].forEach((f,i)=>tone(f,i*.3,1.3,'sine',.17,f*.94))},win(){[523,523,523,698,880,784,880,1047].forEach((f,i)=>tone(f,i*.15,.5,'triangle',.18))},lose(){[330,311,294,196].forEach((f,i)=>tone(f,i*.36,1.1,'sawtooth',.1))},alarm(){[0,.25,.5].forEach(t=>tone(880,t,.18,'square',.13));buzz([200,100,200])},flip(){hiss(0,.35,900,.4,2600)}};
+
+/* ----- 입자 효과 ----- */
+const fx=$('#fx'),fc=fx.getContext('2d'),rn=$('#rain'),rc=rn.getContext('2d');let ps=[],rain=[],raf=0;
+const size=()=>{for(const c of[fx,rn]){c.width=innerWidth;c.height=innerHeight}rain=Array.from({length:Math.min(120,innerWidth/5)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:9+Math.random()*9}))};size();addEventListener('resize',size);
+const burst=(n,o)=>{if(calm)return;for(let i=0;i<n;i++)ps.push(o(i))};
+const W=()=>fx.width,HH=()=>fx.height,rd=(a,b)=>a+Math.random()*(b-a);
+const FX={
+ash:()=>burst(80,()=>({x:rd(0,W()),y:rd(HH()*.3,HH()),vx:rd(-1,1),vy:rd(-3,-.6),r:rd(1,3.5),l:rd(80,190),c:any(['#ff6a3c','#ff3b2f','#8d8390'])})),
+light:()=>burst(120,()=>{const a=rd(0,6.3),v=rd(1,8);return{x:W()/2,y:HH()*.32,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rd(1,4),l:rd(50,130),c:any(['#fff','#ffe9a8','#bfe6ff']),g:.02,k:.97}}),
+feather:()=>burst(26,()=>({x:rd(0,W()),y:rd(-200,0),vx:rd(-.6,.6),vy:rd(1,2.4),r:rd(6,12),l:300,c:'#fff',s:'f',a:rd(0,6),w:rd(-.03,.03)})),
+fog:()=>burst(34,()=>({x:rd(-80,W()),y:rd(HH()*.1,HH()*.7),vx:rd(.3,1.3),vy:rd(-.2,.2),r:rd(50,120),l:rd(150,280),c:'#b9a6dc',s:'g'})),
+conf:()=>burst(170,()=>({x:rd(0,W()),y:rd(-HH(),0),vx:rd(-1,1),vy:rd(2,5),r:rd(4,8),l:420,c:any(['#ffd36b','#d3222a','#6fb1d6','#fff','#5fae74']),s:'r',a:rd(0,6),w:rd(-.2,.2)}))};
+const frame=()=>{raf=requestAnimationFrame(frame);fc.clearRect(0,0,W(),HH());ps=ps.filter(p=>p.l-->0&&p.y<HH()+30);for(const p of ps){p.x+=p.vx;p.y+=p.vy;if(p.k){p.vx*=p.k;p.vy*=p.k}p.vy+=p.g||0;p.a=(p.a||0)+(p.w||0);fc.globalAlpha=Math.min(1,p.l/40)*(p.s==='g'?.09:1);fc.fillStyle=p.c;
+if(p.s==='r'||p.s==='f'){fc.save();fc.translate(p.x,p.y);fc.rotate(p.a);if(p.s==='r')fc.fillRect(-p.r/2,-p.r,p.r,p.r*1.7);else{fc.beginPath();fc.ellipse(0,0,p.r*.4,p.r*1.5,0,0,7);fc.fill()}fc.restore()}else{fc.beginPath();fc.arc(p.x,p.y,p.r,0,7);fc.fill()}}fc.globalAlpha=1;
+rc.clearRect(0,0,W(),HH());if(world.dataset.sky==='night'&&(S.screen==='intro'||S.screen==='show')||world.dataset.sky==='blood'){rc.strokeStyle=world.dataset.sky==='blood'?'#ff8a7a55':'#bfe0f544';rc.beginPath();for(const d of rain){d.y+=d.v;d.x-=d.v*.18;if(d.y>HH()){d.y=-20;d.x=Math.random()*W()*1.2}rc.moveTo(d.x,d.y);rc.lineTo(d.x-d.v*.32,d.y+d.v*1.8)}rc.stroke()}};
+if(!calm)frame();
+const flash=(c,ms=700)=>{if(!calm){$('#flash').style.background=c;$('#flash').animate([{opacity:.95},{opacity:0}],{duration:ms,easing:'ease-out'})}};
+const shake=()=>{const e=app;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')};
+
+/* 글자 해독 효과 */
+const JA='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ';
+function decode(root){root.querySelectorAll('[data-s]').forEach(e=>{const t=e.dataset.s,d=+e.dataset.d||0,g=+e.dataset.g||70;if(calm){e.textContent=t;return}e.setAttribute('aria-label',t);e.textContent='\u00a0';const c=[...t],t0=performance.now()+d;const f=n=>{if(!e.isConnected)return;const k=(n-t0)/g;if(k>=0)e.textContent=c.map((x,i)=>x===' '?' ':i<k-4?x:i<k?JA[Math.random()*14|0]:'').join('')||'\u00a0';if(k<c.length+4)requestAnimationFrame(f);else e.textContent=t};requestAnimationFrame(f)})}
+
+/* ----- 전환 ----- */
+let busy=false;
+async function iris(fn){if(calm){fn();scrollTo(0,0);return}busy=true;const e=$('#iris'),D=Math.hypot(innerWidth,innerHeight)+30+'px';e.className='on';await e.animate([{width:D,height:D},{width:0,height:0}],{duration:360,easing:'cubic-bezier(.6,0,.9,.6)',fill:'forwards'}).finished;fn();scrollTo(0,0);await wait(90);const b=e.animate([{width:0,height:0},{width:D,height:D}],{duration:460,easing:'cubic-bezier(.1,.5,.4,1)',fill:'forwards'});await b.finished;e.className='';busy=false}
+const to=(scr,f)=>iris(()=>{f?.();S.screen=scr;save();render()});
+
+/* ----- 화면 조각 ----- */
+const I={menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+const MK={inv:'<circle cx="26" cy="26" r="16"/><path d="M38 38l14 14"/>',ang:'<path d="M30 8l20 7v14c0 12-10 20-20 24C20 49 10 41 10 29V15Z"/>',maf:'<circle cx="30" cy="30" r="17"/><path d="M30 4v16M30 40v16M4 30h16M40 30h16"/>',vote:'<path d="M12 12l36 36M48 12L12 48"/>'},MC={inv:'#d9a441',ang:'#7fb2e8',maf:'#e0263c',vote:'#e0263c'};
+const hd=t=>`<header id="hd"><button class="ib" data-a="menu" aria-label="메뉴">${I.menu}</button><b>${t}</b><button class="live" data-a="live" aria-label="실시간 생존자 보기"><s></s>생존 <u>${alive().length}</u></button></header>`;
+const steps=(l,i)=>`<ol class="steps">${l.map((x,j)=>`<li class="${j===i?'on':j<i?'ok':''}">${x}</li>`).join('')}</ol>`;
+const go=(a,t,o={})=>`<button class="go ${o.red?'red':''}" data-a="${a}" ${o.off?'disabled':''}>${o.small?`<small>${o.small}</small>`:''}${t}</button>`;
+const bar=(tip,main,back,extra='')=>`<div class="bar">${tip?`<p class="tip">${tip}</p>`:''}<div class="row">${back?`<button class="sub" data-a="${back}">이전</button>`:''}${main}</div>${extra}</div>`;
+const say=t=>`<div class="say"><span>읽어 주세요</span><div>${t}</div></div>`;
+/* 직업 그림 명단: 탈락자는 흑백으로 남김 */
+const tile=(p,o={})=>{const on=o.sel?.includes(p.id);return`<${o.a?'button':'div'} class="pl ${bad(p)?'m':''} ${p.alive?'':'dead'} ${on?'on':''} ${o.fresh===p.id?'new':''}" ${o.a?`data-a="${o.a}" data-id="${p.id}" ${!p.alive&&o.a==='pick'?'disabled':''}`:''}><img src="${face(p)}" alt="">${on?`<svg class="mk" viewBox="0 0 60 60">${MK[o.k]}</svg>`:''}<span>${esc(p.name)}<small>${R[p.role].n}${p.conv?'·전향':''}</small></span></${o.a?'button':'div'}>`};
+const grid=o=>`<div class="grid" style="--c:${MC[o?.k]||'#fff'}">${S.players.map(p=>tile(p,o)).join('')}</div>`;
+const judge=id=>P(id).role==='maf'?'멸망자':'시민';
+const newMis=()=>{let l=MIS.filter(m=>!S.used.includes(m));if(!l.length){S.used=[];l=MIS}const m=any(l);S.used.push(m);return m};
+const newHint=()=>{const l=[];for(const p of alive().filter(bad)){if(/^\d+번$/.test(p.name))l.push(`멸망자 중 한 명은 ${p.id%2?'짝수':'홀수'} 번호입니다`);else{for(const c of p.name){const x=c.charCodeAt(0)-44032;if(x>=0&&x<11172)l.push(`멸망자 중 한 명의 이름에는 초성 ‘${'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[x/588|0]}’이 들어갑니다`)}l.push(`멸망자 중 한 명의 이름은 ${[...p.name].length}글자입니다`)}}const f=l.filter(x=>x!==S.M?.hint);return any(f.length?f:l)};
+const roleRow=(c)=>S.edit?ROLES.map(k=>`<div class="cnt"><img src="img/f-${k}.webp" alt=""><div>${R[k].n}<small>${R[k].j}</small></div>${k==='cit'?`<div class="stp"><small>나머지 자동</small><span>${c.cit}</span></div>`:`<div class="stp"><button data-a="cnt" data-k="${k}" data-v="-1" aria-label="${R[k].n} 줄이기">−</button><span>${c[k]}</span><button data-a="cnt" data-k="${k}" data-v="1" aria-label="${R[k].n} 늘리기">+</button></div>`}</div>`).join('')+`<button class="sub" data-a="autocnt" style="width:100%;margin-top:8px">자동 분담으로 되돌리기</button>`:`<div class="rl">${ROLES.map(k=>`<div><img src="img/f-${k}.webp" alt=""><span>${R[k].n}<b>${c[k]}명</b></span></div>`).join('')}</div><button class="txt" data-a="edit">직접 바꾸기</button>`;
+const nameCount=()=>{const t=typed().length,n=S.num;return`<b>${n}명 중 ${Math.min(t,n)}명 입력</b><span class="${t>n?'over':t===n?'done':''}">${t>n?`${t-n}명 초과, 뒤쪽 이름은 빠져요`:t===n?'모두 입력했어요':`남은 명단 ${n-t}명`}</span>`};
+const slides=()=>[`<div class="sheetr"><h2 class="g">게임 룰</h2><ul><li><b>시민팀</b>멸망자를 모두 찾아내면 승리</li><li><b>멸망자팀</b>시민팀보다 많아지면 즉시 승리</li><li><b>밤</b>모두 눈을 감고, 부르는 역할만 눈을 떠 행동합니다</li><li><b>낮</b>밤사이 소식을 듣고, 토론한 뒤 투표로 한 명을 탈락시킵니다</li><li><b>미션</b>두 번째 밤부터 멸망자가 받습니다. 토론 때 실패하면 힌트가 공개됩니다</li></ul></div>`,...['maf','inv','ang','cit','tra'].map(k=>`<img class="card" src="img/${k}.webp" alt="${k==='inv'?'이긴자와 그 형제들':R[k].n}"><h2 class="g">${CARD[k][0]}</h2><p>${CARD[k][1]}</p>`)];
+
+const V={
+intro(){const g=S.resume;return`<div class="intro clear"><h1><span class="g" data-s="신앙" data-d="200" data-g="120">신앙</span><span class="g" data-s="마피아" data-d="500" data-g="120">마피아</span></h1><p data-s="우리 중에 멸망자가 숨어 있다" data-d="1100" data-g="45">우리 중에 멸망자가 숨어 있다</p><div class="bar"><div class="row">${g?go('resume','이어서 하기',{small:`${S.round}일차 · 생존 ${alive().length}명`}):go('enter','게임 입장')}</div>${g?`<button class="txt" data-a="newgame">새 게임 시작하기</button>`:''}</div></div>`},
+rules(){const s=slides();return`<div class="deck clear" id="deck" tabindex="0" aria-label="룰 카드">${s.map(x=>`<section class="slide">${x}</section>`).join('')}</div><div class="bar"><div class="dots">${s.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><div class="row"><button class="go" data-a="nextrule" id="rnext">다음</button></div><button class="txt" data-a="setup">룰은 알아요, 바로 준비하기</button></div>`},
+setup(){const c=counts(),t=typed(),n=names(),dup=n.find((x,i)=>n.indexOf(x)!==i),err=dup?`같은 이름이 있어요: ${esc(dup)}`:c.cit<0?'역할 수가 참가자보다 많아요':c.maf<1?'멸망자가 한 명은 있어야 해요':c.maf>=S.num/2?'멸망자가 너무 많아요':'';
+return`<div class="main" style="padding-top:calc(20px + env(safe-area-inset-top))"><div class="box"><h3>참가자 수</h3><div class="num"><button data-a="num" data-v="-1" aria-label="한 명 줄이기">−</button><b><span id="nn">${S.num}</span><small>명</small></b><button data-a="num" data-v="1" aria-label="한 명 늘리기">+</button></div><input type="range" id="numr" min="${MIN}" max="${MAX}" value="${S.num}" aria-label="참가자 수"></div>
+<div class="box"><h3>자동 역할 분담</h3><div id="cnts">${roleRow(c)}</div></div>
+<div class="box"><h3>이름 (선택)</h3><p style="margin-bottom:8px">비워 두면 1번, 2번으로 진행해요. 쉼표나 줄바꿈으로 구분하세요.</p><textarea id="names" rows="3" aria-label="참가자 이름" placeholder="김하늘, 이은혜, 박진리">${esc(S.names)}</textarea><p id="ncount">${nameCount()}</p></div></div><div id="sbar">${bar(err,go('deal','역할 나눠주기',{off:!!err}),'rules')}</div>`},
+roster(){return`<div class="main" style="padding-top:calc(18px + env(safe-area-inset-top))"><h2 class="g" style="font-size:32px;text-align:center">모두의 역할</h2><p style="text-align:center;color:var(--dim)">사람을 누르면 그 사람의 카드만 크게 보여줄 수 있어요</p>${grid({a:'card'})}<button class="sub" data-a="deal" style="width:100%;margin-top:12px">역할 다시 섞기</button></div>${bar('',go('night1','첫 번째 밤 시작',{red:1}),'setup')}`},
+night(){const L=nsteps(),k=L[S.step],last=S.step===L.length-1,w=alive().filter(G[k]),sel=k==='ang'?S.N.ang||[]:S.N[k]==null?[]:[S.N[k]];let line,extra='',tip='';
+if(k==='inv'){line='이긴자와 형제들은 고개를 들어 주세요. 함께 상의해서 조사할 <b>한 사람</b>을 가리켜 주세요.';tip='조사할 사람 한 명을 누르세요';if(sel.length)extra=`<div class="res" id="res"><div>${esc(P(sel[0]).name)}님은 <b class="${judge(sel[0])==='시민'?'good':'bad'}">${judge(sel[0])}</b></div><button class="sub" data-a="showres">크게 보여주기</button></div>`}
+if(k==='ang'){line=`천사는 고개를 들어 주세요. 지킬 사람을 ${w.length>1?'각자 한 명씩':'한 명'} 가리켜 주세요.`;tip=w.length>1?`지킬 사람을 누르세요 (${sel.length}/${w.length})`:'지킬 사람 한 명을 누르세요'}
+if(k==='maf'){line='멸망자는 고개를 들어 주세요. 공격할 한 사람을 가리켜 주세요.';tip='공격할 사람 한 명을 누르세요';extra=S.M?`<div class="box mis"><h3>이번 토론 때 할 비밀 미션</h3><div class="q">${esc(S.M.text)}</div><div class="seg"><button data-a="remis">다른 미션</button><button data-a="showmis">크게 보여주기</button></div></div>`:''}
+if(S.step===0)line='밤이 되었습니다. 모두 고개를 숙이고 눈을 감아 주세요.<br>'+line;
+const ok=sel.length||!w.length,nx=last?go('morning','아침 공개하기',{off:!ok,red:1}):go('next',`다음: ${NM[L[S.step+1]]}`,{off:!ok});
+return hd(`${S.round}번째 밤`)+steps(L.map(x=>({inv:'조사',ang:'보호',maf:'공격'}[x])),S.step)+`<div class="hero" style="--y:${Y[k]}"><img src="img/${k}.webp" alt=""><h2 class="g">${NM[k]}</h2></div><div class="main">${say(line)}${w.length?grid({a:'pick',sel,k}):`<div class="warn">살아있는 ${NM[k]}${k==='inv'?'이':'가'} 없어요. 티 나지 않게 똑같이 읽고 5초 뒤 넘어가세요.</div>`}${extra}</div>${bar(ok?'':tip,nx,S.step?'prev':'',ok?'':`<button class="txt" data-a="${last?'morning':'next'}">선택 없이 넘어가기</button>`)}`},
+day(){const t=S.timer,l=left(),cv=S.last?.conv!=null?P(S.last.conv):null;return hd(`${S.round}일차 낮`)+steps(['토론','투표'],0)+`<div class="main"><p class="news">${esc(S.pub)}</p><div class="box time"><div id="clock" class="clock ${t&&!l?'end':''}">${fmt(l)}</div><div class="chips">${t&&l?`<button class="sub" data-a="pause">${t.end?'멈춤':'계속'}</button><button class="sub" data-a="plus">1분 더</button>`:[2,3,5].map(m=>`<button class="sub" data-a="time" data-m="${m}">${m}분</button>`).join('')}</div></div>${S.M?`<div class="res"><div>멸망자 미션 <b>${esc(S.M.text)}</b></div><span>몰래 지켜보세요</span></div>`:''}${cv?`<div class="warn"><b>${esc(cv.name)}</b>님(배도자)이 멸망자 편으로 돌아섰어요. 본인에게만 몰래 알려 주세요.</div>`:''}${grid({fresh:S.last?.dead})}</div>${bar('',go('tovote','투표하기',{red:1}))}`},
+vote(){const m=S.M,need=m&&!m.res;return hd(`${S.round}일차 낮`)+steps(['토론','투표'],1)+`<div class="main">${m?`<div class="box mis" style="margin-top:4px"><h3>멸망자가 미션을 해냈나요?</h3><div class="q">${esc(m.text)}</div><div class="seg"><button class="${m.res==='ok'?'on y':''}" data-a="mres" data-v="ok" aria-pressed="${m.res==='ok'}">미션 성공</button><button class="${m.res==='fail'?'on n':''}" data-a="mres" data-v="fail" aria-pressed="${m.res==='fail'}">미션 실패</button></div>${m.res==='fail'?`<div class="hint">${esc(m.hint)}</div><button class="txt" data-a="rehint">다른 힌트로 바꾸기</button>`:''}</div>`:''}<p class="news" style="padding-top:12px">가장 많은 표를 받은 사람은?</p>${grid({a:'pick',sel:S.vote==null?[]:[S.vote],k:'vote'})}</div>${bar(need?'먼저 미션 결과를 골라 주세요':S.vote==null?'탈락할 사람 한 명을 누르세요':'',go('execute',S.vote==null?'탈락 공개하기':`${esc(P(S.vote).name)}님 탈락 공개`,{off:need||S.vote==null,red:1}),'back2day',`<button class="txt" data-a="novote">탈락 없이 다음 밤으로</button>`)}`}
+};
+
+/* ----- 밤 판정: 전향 → 보호 → 탈락 ----- */
+const NAR={kill:['멸망자의 미혹을 이기지 못하고, 불빛 하나가 꺼졌습니다.','아침이 되어도 그 집 문은 열리지 않았습니다.'],save:['검은 손이 닿기 직전, 눈부신 날개가 앞을 막아섰습니다!','그 순간 하늘에서 빛이 쏟아졌습니다!'],conv:['분명 누군가 다녀갔습니다. 그런데 모두 이 자리에 있습니다.'],none:['발소리 하나 없는, 너무 조용한 밤이었습니다.'],vote:['마을의 선택이 끝났습니다.']};
+function resolveNight(){snap();const id=S.N.maf,p=id==null?null:P(id),nm=p?.name;let k='none';S.last={};
+if(S.N.inv!=null)log(`${S.round}번째 밤: 조사, ${P(S.N.inv).name} = ${judge(S.N.inv)}`);if(S.N.ang?.length)log(`${S.round}번째 밤: 천사 보호, ${S.N.ang.map(i=>P(i).name).join(', ')}`);
+if(p){if(p.role==='tra'&&!p.conv){k='conv';p.conv=true;S.last.conv=id}else if((S.N.ang||[]).includes(id))k='save';else{k='kill';p.alive=false;S.last.dead=id}}
+S.pub={none:'조용한 밤이었습니다',conv:'아무도 탈락하지 않았습니다',save:`천사가 ${nm}님을 지켰습니다`,kill:`${nm}님이 탈락했습니다`}[k];
+log(`${S.round}번째 밤: ${{none:'공격 없음',conv:`배도자 ${nm} 전향`,save:`${nm} 보호 성공`,kill:`${nm} 탈락`}[k]}`);
+const w=winner();S.scenes=[...(p?[{k:'knock'}]:[]),{k,name:nm,n:any(NAR[k])},...(w?[{k:'end',w}]:[])];if(w)log(w==='c'?'시민팀 승리':'멸망자팀 승리');Object.assign(S,{si:0,after:'day',timer:null,vote:null})}
+const art=k=>`<div class="art" style="--y:${Y[k]}"><img src="img/${k}.webp" alt=""></div>`;
+const SC={
+knock:()=>({sky:'blood',h:'누군가 문을 두드립니다',v:'',auto:2500,on(){snd.knock();[0,320,640].forEach(t=>setTimeout(shake,t));flash('#ff2a3a',800);setTimeout(()=>snd.heart(2),1200)}}),
+kill:s=>({sky:'blood',h:'어젯밤 탈락한 사람은',v:art('maf'),name:s.name,d:900,stamp:'탈락',on(){snd.heart(1);setTimeout(()=>{FX.ash();snd.boom();flash('#ff1a2a');shake()},1500)}}),
+save:s=>({sky:'day',h:'천사가 지켜냈습니다',v:art('ang'),name:s.name,d:900,stamp:'생존',g:1,on(){snd.holy();flash('#fff',1200);FX.light();FX.feather()}}),
+conv:()=>({sky:'night',h:'아무도 사라지지 않았습니다',v:'',on(){snd.myst();FX.fog()}}),
+none:()=>({sky:'day',h:'조용한 아침입니다',v:'',on(){snd.morning();FX.feather()}}),
+vote:s=>({sky:'blood',h:'마을이 선택한 사람은',v:s.show?`<img class="vc turn" src="img/${R[s.role].c}.webp" alt="${R[s.role].n}">`:`<div class="vc bk" aria-hidden="true">?</div>`,name:s.name,d:s.show?1:900,stamp:s.show?'':'탈락',x:s.show?`<p style="font-weight:700;font-size:19px">정체는 ${R[s.role].n}${s.role==='bro'?'이었':['win','ang','cit','tra','maf'].includes(s.role)?'였':''}습니다</p>`:`<button class="txt late" style="--d:2s" data-a="unmask">정체도 공개하기</button>`,on(){if(s.show){snd.flip();return}snd.heart(1);setTimeout(()=>{snd.boom();flash('#ff1a2a');shake();FX.ash()},1500)}}),
+end:s=>s.w==='c'?{sky:'day',h:'멸망자를 모두 찾아냈습니다',v:`<div class="duo"><img src="img/inv.webp" alt=""><img src="img/ang.webp" alt=""></div>`,name:'시민팀 승리',d:400,on(){snd.win();FX.conf();flash('#fff')}}:{sky:'blood',h:'도시가 어둠에 잠겼습니다',v:`<div class="duo"><img src="img/maf.webp" alt=""><img src="img/tra.webp" alt=""></div>`,name:'멸망자팀 승리',d:400,on(){snd.lose();snd.boom();FX.ash();shake()}}};
+V.show=()=>{const s=S.scenes[S.si],c=SC[s.k](s),nxt=S.scenes[S.si+1],d=c.d||0;
+const b=c.auto?'':s.k==='end'?go('again','새 게임 하기'):nxt?go('scene','결과 보기'):S.after==='day'?go('today','토론 시작'):go('tonight',`${S.round+1}번째 밤으로`,{red:1});
+return`<section class="show clear"><div class="viz">${c.v}</div><h2 data-s="${c.h}" data-g="45">${c.h}</h2>${c.name?`<div class="who disp" data-s="${esc(c.name)}" data-d="${d}" data-g="130">${esc(c.name)}</div>`:''}${c.stamp?`<div><span class="stamp ${c.g?'ok':''}" style="--d:${(d+700)/1000}s">${c.stamp}</span></div>`:''}${c.x||''}${s.n?`<div class="late" style="--d:.4s">${say(s.n)}</div>`:''}<div class="bar late" style="--d:${s.show?0:(d+500)/1000}s;min-height:92px"><div class="row">${b}</div>${s.k==='end'?`<button class="txt" data-a="live">모두의 정체 보기</button>`:''}</div></section>`};
+
+/* ----- 그리기 ----- */
+let played='',autoT;
+function render(){const s=S.screen;clearTimeout(autoT);app.innerHTML=V[s]();document.body.dataset.v=s==='intro'||s==='show'?s:s==='day'||s==='vote'?'day':'play';
+if(s==='show'){const sc=S.scenes[S.si],c=SC[sc.k](sc),key=[S.round,S.after,S.si,sc.k,sc.show].join();world.dataset.sky=c.sky;decode(app);if(played!==key){played=key;c.on()}if(c.auto)autoT=setTimeout(()=>{if(S.screen==='show'&&S.scenes[S.si]===sc){S.si++;save();render()}},c.auto)}
+else{played='';world.dataset.sky=s==='day'||s==='vote'?'day':'night';if(s==='intro')decode(app)}
+if(s==='rules')$('#deck').addEventListener('scroll',()=>{const d=$('#deck'),i=Math.round(d.scrollLeft/d.clientWidth),n=d.children.length;document.querySelectorAll('.dots i').forEach((e,j)=>e.classList.toggle('on',j===i));$('#rnext').textContent=i===n-1?'게임 준비하기':'다음'},{passive:true})}
+const redraw=()=>{const y=scrollY;save();render();scrollTo(0,y);document.querySelectorAll('.hero img').forEach(e=>e.style.animation='none')};
+function refreshSetup(){const t=document.createElement('template');t.innerHTML=V.setup();$('#nn').textContent=S.num;$('#numr').value=S.num;$('#ncount').innerHTML=nameCount();$('#cnts').innerHTML=roleRow(counts());$('#sbar').innerHTML=t.content.querySelector('#sbar').innerHTML;save()}
+const setNum=n=>{S.num=Math.min(MAX,Math.max(MIN,n));S.cnt=null;refreshSetup()};
+
+/* 타이머 */
+const left=()=>{const t=S.timer;return!t?180:Math.max(0,Math.ceil(t.end?(t.end-Date.now())/1000:t.left))},fmt=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
+function tick(){const t=S.timer,c=$('#clock');if(!t?.end)return;const l=left();if(c)c.textContent=fmt(l);if(!l){t.end=0;t.left=0;snd.alarm();save();if(S.screen==='day'&&!ov.className)redraw()}}
+
+/* 서랍 */
+const close=()=>{ov.className='';ov.innerHTML=''},open=h=>{ov.innerHTML=h;ov.className='on';ov.querySelector('button')?.focus({preventScroll:true})};
+const xb=`<button class="ib" data-a="close" aria-label="닫기">${I.x}</button>`,dr=(t,h)=>open(`<aside class="dr" role="dialog" aria-label="${t}"><header><h2>${t}</h2>${xb}</header>${h}</aside>`);
+const sheet=(h,p,b)=>open(`<div class="sh" role="dialog" aria-label="${h}"><h2>${h}</h2><p>${p}</p>${b}<button class="txt" data-a="close">취소</button></div>`);
+const full=(h,c='')=>open(`<div class="full" style="${c}">${h}<button class="sub" data-a="close">가리기</button></div>`);
+const startNight=first=>{if(!first){snap();S.round++}Object.assign(S,{step:0,N:{},M:null,timer:null,vote:null,last:null});if(S.round>1)S.M={text:newMis(),hint:'',res:''};log(`${S.round}번째 밤 시작`)};
+const logMis=()=>{if(S.M?.res)log(`${S.round}일차 미션 “${S.M.text}” ${S.M.res==='ok'?'성공':'실패, 힌트: '+S.M.hint}`)};
+
+const A={
+async enter(){if(calm)return to('rules');busy=true;snd.whoosh();const e=$('#zoom'),W=innerWidth,H=innerHeight,k=Math.max(W/1672,H/941);e.style.transformOrigin=`${(W-1672*k)*.86+1331*k}px ${(H-941*k)*.5+182*k}px`;app.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'});world.classList.add('dive');await wait(1450);await $('#flash').animate([{opacity:0},{opacity:1}],{duration:280,fill:'forwards'}).finished;app.getAnimations().forEach(a=>a.cancel());S.screen='rules';save();render();world.classList.remove('dive');$('#flash').getAnimations().forEach(a=>a.cancel());flash('#ffe9b0',900);busy=false},
+resume(){const r=S.resume;to(r,()=>{S.resume=null})},
+newgame(){sheet('새 게임을 시작할까요?','지금 게임 기록은 지워지고, 이름과 인원은 그대로 남아요.',`<div class="row">${go('reset','새 게임 시작',{red:1})}</div>`)},
+reset(){const{names,num,cnt,sound}=S;close();to('setup',()=>{ps=[];S={...fresh(),names,num,cnt,sound}})},again(){A.reset()},
+nextrule(){const d=$('#deck'),i=Math.round(d.scrollLeft/d.clientWidth);if(i>=d.children.length-1)return to('setup');d.scrollTo({left:(i+1)*d.clientWidth,behavior:calm?'auto':'smooth'})},
+setup(){to('setup')},rules(){to('rules')},num(b){setNum(S.num+ +b.dataset.v)},edit(){S.edit=true;refreshSetup()},autocnt(){S.cnt=null;S.edit=false;refreshSetup()},
+cnt(b){const c=counts();delete c.cit;c[b.dataset.k]=Math.max(0,c[b.dataset.k]+ +b.dataset.v);S.cnt=c;refreshSetup()},
+deal(){const n=names(),c=counts(),r=shuf(ROLES.flatMap(k=>Array(c[k]).fill(k)));to('roster',()=>{Object.assign(S,{players:n.map((name,id)=>({id,name,role:r[id],alive:true,conv:false})),round:1,logs:[],hist:[],used:[]});log(`게임 시작, ${n.length}명`)});snd.flip()},
+card(b){const p=P(+b.dataset.id),r=R[p.role];full(`<h2 style="font-size:30px">${esc(p.name)}님은 ${r.n}</h2><img class="card turn" src="img/${r.c}.webp" alt="${r.n}">`);snd.flip()},
+night1(){to('night',()=>startNight(true));snd.heart(2)},
+pick(b){const id=+b.dataset.id;snd.pick();buzz(20);if(S.screen==='vote'){S.vote=S.vote===id?null:id;return redraw()}const k=nsteps()[S.step];if(k==='ang'){const a=S.N.ang||[],m=alive().filter(G.ang).length;S.N.ang=a.includes(id)?a.filter(x=>x!==id):[...a,id].slice(-m)}else S.N[k]=S.N[k]===id?null:id;redraw();if(S.N[k]!=null&&k!=='ang')$(k==='inv'?'#res':'.mis')?.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})},
+showres(){const id=S.N.inv,j=judge(id);snd.flip();full(`<p style="font-size:24px;font-weight:700">${esc(P(id).name)}님은</p><h2 style="font-size:min(28vw,140px)">${j}</h2>`,`background:${j==='시민'?'#0d3b2a':'#5c0e1c'}`)},
+showmis(){full(`<p style="font-size:20px;font-weight:700">토론 때 들키지 말고</p><h2 style="font-size:min(14vw,68px)">${esc(S.M.text)}</h2>`,'background:#3d0f1f')},
+next(){to('night',()=>S.step++)},prev(){to('night',()=>S.step--)},remis(){S.M.text=newMis();redraw()},
+morning(){to('show',resolveNight)},scene(){to('show',()=>{S.si++;ps=[]})},today(){to('day',()=>{ps=[]})},tonight(){to('night',()=>{ps=[];startNight()})},
+time(b){const m=+b.dataset.m;S.timer={end:Date.now()+m*6e4,left:m*60};redraw()},pause(){const t=S.timer,l=left();S.timer=t.end?{end:0,left:l}:{end:Date.now()+l*1e3,left:l};redraw()},plus(){const l=left()+60,t=S.timer;S.timer=t.end?{end:Date.now()+l*1e3,left:l}:{end:0,left:l};redraw()},
+tovote(){to('vote',()=>{S.timer=null})},back2day(){to('day')},
+mres(b){S.M.res=b.dataset.v;if(S.M.res==='fail'){S.M.hint=S.M.hint||newHint();snd.holy();flash('#ffe9b0');FX.light()}else snd.lose();redraw()},rehint(){S.M.hint=newHint();redraw()},
+execute(){to('show',()=>{snap();logMis();const p=P(S.vote);p.alive=false;log(`${S.round}일차 투표: ${p.name} 탈락`);const w=winner();S.scenes=[{k:'vote',name:p.name,role:p.role,n:any(NAR.vote)},...(w?[{k:'end',w}]:[])];if(w)log(w==='c'?'시민팀 승리':'멸망자팀 승리');S.si=0;S.after='night'})},
+novote(){sheet('탈락 없이 넘어갈까요?','동점이거나 투표하지 않기로 했을 때 사용하세요.',`<div class="row">${go('novote2',`${S.round+1}번째 밤으로`,{red:1})}</div>`)},novote2(){close();logMis();log(`${S.round}일차 투표: 탈락 없음`);to('night',()=>startNight())},
+unmask(){S.scenes[S.si].show=1;save();render()},
+live(){dr('실시간 생존자',`<p class="big">${alive().length}<small> / ${S.players.length}명</small></p><p style="color:var(--dim)">시민팀 ${alive().filter(p=>!bad(p)).length}명 · 멸망자팀 ${alive().filter(bad).length}명</p>${grid()}`)},
+menu(){open(`<nav class="dr l" role="dialog" aria-label="메뉴"><header><h2>메뉴</h2>${xb}</header>${[['mrules','룰 다시 보기'],['mlog','진행 기록'],...(S.hist.length?[['undo','한 단계 되돌리기']]:[]),['sound',S.sound?'소리 끄기':'소리 켜기'],['newgame','새 게임 시작']].map(x=>`<button class="mi" data-a="${x[0]}">${x[1]}</button>`).join('')}</nav>`)},
+mrules(){dr('룰 요약',['maf','inv','ang','cit','tra'].map(k=>`<div class="cnt"><img src="img/f-${k==='inv'?'win':k}.webp" alt=""><div style="grid-column:2/4">${NM[k]||R[k].n}<small>${CARD[k][1]}</small></div></div>`).join('')+`<div class="log"><b>시민팀 승리</b><br>멸망자 편을 모두 탈락시켰을 때 (전향한 배도자 포함)</div><div class="log"><b>멸망자팀 승리</b><br>살아있는 멸망자 편이 시민팀보다 많아졌을 때</div>`)},
+mlog(){dr('진행 기록',`<button class="sub" data-a="copy" style="margin:10px 0;width:100%">기록 복사하기</button>${S.logs.map(l=>`<div class="log"><time>${l.t}</time>${esc(l.x)}</div>`).join('')}`)},
+async copy(b){try{await navigator.clipboard.writeText('신앙 마피아 진행 기록\n'+[...S.logs].reverse().map(l=>`[${l.t}] ${l.x}`).join('\n'));b.textContent='복사했어요'}catch{b.textContent='복사가 막혀 있어요. 길게 눌러 선택해 주세요'}},
+undo(){const h=[...S.hist],o=h.pop();close();iris(()=>{ps=[];S={...fresh(),...JSON.parse(o),hist:h};save();render()})},
+sound(){S.sound=!S.sound;save();close();snd.pick()},close(){close()}
+};
+let lock;const awake=()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}};
+document.addEventListener('click',e=>{if(e.target===ov)return close();const b=e.target.closest('[data-a]');if(!b||b.disabled||busy)return;if(!lock){lock=1;awake()}const a=b.dataset.a;if(a!=='pick')snd.tap();A[a](b)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lock)awake()});
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='names'){S.names=e.target.value;refreshSetup()}else if(i==='numr')setNum(+e.target.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();const d=$('#deck');if(d&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();d.scrollBy({left:(e.key==='ArrowRight'?1:-1)*d.clientWidth,behavior:'smooth'})}});
+for(const f of['maf','inv','ang','cit','tra','f-win','f-bro','f-bro2','f-ang','f-cit','f-tra','f-maf'])new Image().src=`img/${f}.webp`;
+window.claude?.hot?.snapshot(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+</script></body></html>
